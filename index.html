@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Dictation - 英语听写练习</title>
+  <style>
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-card: #21262d;
+      --border: #30363d;
+      --text-primary: #f0f6fc;
+      --text-secondary: #8b949e;
+      --text-muted: #484f58;
+      --accent-blue: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-red: #f85149;
+      --accent-yellow: #d29922;
+      --accent-purple: #a371f7;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== TOP NAVIGATION ===== */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-left .course-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .course-id {
+      font-size: 13px;
+      color: var(--accent-blue);
+      background: rgba(88, 166, 255, 0.1);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(88, 166, 255, 0.3);
+    }
+
+    .course-name {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .course-progress {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .course-progress .current {
+      color: var(--accent-green);
+      font-weight: 500;
+    }
+
+    .nav-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .mode-tab {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+    }
+
+    .mode-tab:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .mode-tab.active {
+      background: rgba(88, 166, 255, 0.15);
+      border-color: rgba(88, 166, 255, 0.4);
+      color: var(--accent-blue);
+    }
+
+    /* ===== LIBRARY SELECTOR ===== */
+    .library-selector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .library-selector label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .library-selector select {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .quantity-input {
+      width: 60px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      gap: 40px;
+    }
+
+    .chinese-hint {
+      font-size: 28px;
+      color: var(--text-primary);
+      text-align: center;
+      max-width: 800px;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+
+    .sentence-area {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px 8px;
+      max-width: 900px;
+      padding: 32px 24px;
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    /* ===== WORD SLOT ===== */
+    .word-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .word-input {
+      width: 80px;
+      height: 44px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid var(--text-muted);
+      color: var(--text-primary);
+      font-size: 20px;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+      /* 移除 text-transform: lowercase，保持用户输入原样 */
+    }
+
+    .word-input:focus {
+      border-bottom-color: var(--accent-blue);
+    }
+
+    .word-input.correct {
+      color: var(--accent-green);
+      border-bottom-color: var(--accent-green);
+    }
+
+    .word-input.wrong {
+      color: var(--accent-red);
+      border-bottom-color: var(--accent-red);
+    }
+
+    .word-input.submitted {
+      color: var(--text-secondary);
+      border-bottom-color: var(--text-muted);
+    }
+
+    .word-input.current {
+      border-bottom-color: var(--accent-blue);
+      box-shadow: 0 2px 8px rgba(88, 166, 255, 0.2);
+    }
+
+    .word-feedback {
+      font-size: 13px;
+      min-height: 20px;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .word-feedback.correct {
+      color: var(--accent-green);
+    }
+
+    .word-feedback.wrong {
+      color: var(--accent-red);
+    }
+
+    .word-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Static word (not editable) */
+    .word-static {
+      font-size: 20px;
+      color: var(--text-primary);
+      padding: 0 4px;
+      line-height: 44px;
+    }
+
+    .word-static.space {
+      width: 24px;
+    }
+
+    /* ===== ANSWER FEEDBACK ===== */
+    .answer-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 32px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      max-width: 900px;
+    }
+
+    .answer-panel.visible {
+      display: flex;
+    }
+
+    .answer-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .answer-text {
+      font-size: 20px;
+      color: var(--accent-green);
+      font-weight: 500;
+    }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-container {
+      width: 100%;
+      max-width: 900px;
+      padding: 0 24px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--bg-card);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-blue);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ===== BOTTOM SHORTCUTS ===== */
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 24px;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .shortcut {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .shortcut kbd {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      color: var(--text-primary);
+    }
+
+    .shortcut .label {
+      color: var(--text-muted);
+    }
+
+    /* ===== RESULT STATS ===== */
+    .result-stats {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 32px;
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .result-stats.visible {
+      display: flex;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      color: #fff;
+      border-color: var(--accent-blue);
+    }
+
+    .btn-primary:hover {
+      background: #4a9eff;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    /* ===== SETUP SCREEN ===== */
+    .setup-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding: 48px 24px;
+      min-height: 60vh;
+    }
+
+    .setup-title {
+      font-size: 28px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .setup-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-secondary);
+      padding: 32px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .form-group select,
+    .form-group input {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .form-group select:focus,
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    /* ===== IMPORT MODAL ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.visible {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 500px;
+      width: 90%;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      color: var(--text-primary);
+    }
+
+    .modal-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .modal-tab {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+    }
+
+    .modal-tab.active {
+      background: rgba(88, 166, 255, 0.15);
+      border-color: rgba(88, 166, 255, 0.4);
+      color: var(--accent-blue);
+    }
+
+    .modal textarea {
+      width: 100%;
+      height: 200px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      font-family: monospace;
+      resize: vertical;
+      margin-bottom: 16px;
+    }
+
+    .modal textarea:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    .modal-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    /* ===== NOTIFICATION ===== */
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text-primary);
+      z-index: 200;
+      display: none;
+      animation: slideIn 0.3s ease;
+    }
+
+    .notification.visible {
+      display: block;
+    }
+
+    .notification.success {
+      border-color: var(--accent-green);
+      background: rgba(63, 185, 80, 0.1);
+    }
+
+    .notification.error {
+      border-color: var(--accent-red);
+      background: rgba(248, 81, 73, 0.1);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    /* ===== HIDDEN ===== */
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== STUDY STATS ===== */
+    .study-stats {
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .form-group select {
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP NAVIGATION -->
+  <div class="top-nav" id="topNav">
+    <div class="nav-left">
+      <div class="course-info">
+        <span class="course-id" id="courseId">R03-05</span>
+        <span class="course-name" id="courseName">CET-4 词库</span>
+        <span class="course-progress">
+          <span class="current" id="currentIndex">1</span>/<span id="totalCount">10</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="nav-center">
+      <div class="library-selector">
+        <label>词库:</label>
+        <select id="librarySelect" onchange="updateStudyStats()">
+          <option value="cet4">CET-4</option>
+          <option value="cet6">CET-6</option>
+          <option value="tem4">TEM-4</option>
+          <option value="ielts">IELTS</option>
+          <option value="toefl">TOEFL</option>
+          <option value="bec">BEC 商务英语</option>
+          <option value="daily">日常英语</option>
+          <option value="custom">自定义</option>
+        </select>
+        <label>模式:</label>
+        <select id="studyModeSelect" style="width: 100px;">
+          <option value="new">🎯 新句</option>
+          <option value="review">📝 复习</option>
+        </select>
+        <label>数量:</label>
+        <input type="number" class="quantity-input" id="quantityInput" value="10" min="1" max="100">
+        <button class="btn btn-secondary" onclick="startPractice()">开始练习</button>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="mode-tabs">
+        <div class="mode-tab" onclick="showSetup()">学习内容</div>
+        <div class="mode-tab active" onclick="showPractice()">练习模式</div>
+        <div class="mode-tab" onclick="showImportModal()">导入数据</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <div class="setup-screen" id="setupScreen">
+    <h1 class="setup-title">English Dictation</h1>
+    <div class="setup-form">
+      <div class="form-group">
+        <label>选择词库</label>
+        <select id="setupLibrarySelect" onchange="updateStudyStats()">
+          <option value="cet4">CET-4 大学英语四级</option>
+          <option value="cet6">CET-6 大学英语六级</option>
+          <option value="tem4">TEM-4 专业英语四级</option>
+          <option value="ielts">IELTS 雅思</option>
+          <option value="toefl">TOEFL 托福</option>
+          <option value="bec">BEC 商务英语</option>
+          <option value="daily">日常英语</option>
+          <option value="custom">自定义导入</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>学习模式</label>
+        <select id="setupStudyMode">
+          <option value="new">🎯 只学新句（按顺序学习未掌握的句子）</option>
+          <option value="review">📝 复习模式（复习今天已学过的句子）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>练习数量（句子数）</label>
+        <input type="number" id="setupQuantity" value="10" min="1" max="100">
+      </div>
+      <div class="form-group study-stats" id="studyStats">
+        今日已学: 0 句 | 剩余新句: 20 句 | 可复习: 0 句
+      </div>
+      <button class="btn btn-primary" onclick="startPracticeFromSetup()">开始练习</button>
+    </div>
+  </div>
+
+  <!-- MAIN PRACTICE CONTENT -->
+  <div class="main-content hidden" id="mainContent">
+    <!-- Chinese Hint -->
+    <div class="chinese-hint" id="chineseHint">
+      街上售卖的烤鸡没有被恰当地烹熟。
+    </div>
+
+    <!-- Sentence Input Area -->
+    <div class="sentence-area" id="sentenceArea">
+      <!-- Word slots will be generated dynamically -->
+    </div>
+
+    <!-- Answer Panel -->
+    <div class="answer-panel" id="answerPanel">
+      <div class="answer-label">正确答案：</div>
+      <div class="answer-text" id="answerText"></div>
+    </div>
+
+    <!-- Result Stats -->
+    <div class="result-stats" id="resultStats">
+      <div class="result-actions">
+        <button class="btn btn-secondary" onclick="restartPractice()">重新开始</button>
+        <button class="btn btn-primary" onclick="nextSentence()">下一题</button>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-container">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div class="progress-stats">
+        <span id="progressText">题目 1/10</span>
+        <span id="accuracyText">正确率: --</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHORTCUTS -->
+  <div class="bottom-bar" id="bottomBar">
+    <div class="shortcut">
+      <kbd>↑</kbd><kbd>↓</kbd>
+      <span class="label">显示答案</span>
+    </div>
+    <div class="shortcut">
+      <kbd>Enter</kbd>
+      <span class="label">提交当前词</span>
+    </div>
+    <div class="shortcut">
+      <kbd>Ctrl+A</kbd>
+      <span class="label">朗读句子</span>
+    </div>
+    <div class="shortcut">
+      <kbd>←</kbd><kbd>→</kbd>
+      <span class="label">上一个 / 下一个</span>
+    </div>
+    <div class="shortcut">
+      <kbd>Ctrl+M</kbd>
+      <span class="label">标记不熟悉</span>
+    </div>
+  </div>
+
+  <!-- IMPORT MODAL -->
+  <div class="modal-overlay" id="importModal">
+    <div class="modal">
+      <div class="modal-title">导入自定义数据</div>
+      <div class="modal-tabs">
+        <div class="modal-tab active" onclick="switchImportTab('json')">JSON 格式</div>
+        <div class="modal-tab" onclick="switchImportTab('txt')">TXT 格式</div>
+      </div>
+      <div class="modal-hint" id="importHint">
+        JSON 格式示例：<br>
+        [{"chinese": "今天天气真好", "english": "The weather is nice today."}, ...]
+      </div>
+      <textarea id="importData" placeholder="粘贴你的数据..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeImportModal()">取消</button>
+        <button class="btn btn-primary" onclick="importData()">导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION -->
+  <div class="notification" id="notification"></div>
+
+  <script>
+    // ===== BUILT-IN LIBRARY DATA =====
+    const LIBRARIES = {
+      cet4: [
+        { chinese: "今天天气真好。", english: "The weather is nice today." },
+        { chinese: "我每天早上喝咖啡。", english: "I drink coffee every morning." },
+        { chinese: "这本书非常有趣。", english: "This book is very interesting." },
+        { chinese: "他正在学习英语。", english: "He is studying English now." },
+        { chinese: "我喜欢吃苹果。", english: "I like eating apples." },
+        { chinese: "她是我的朋友。", english: "She is my friend." },
+        { chinese: "我们在学校见面。", english: "We meet at school." },
+        { chinese: "他来自北京。", english: "He comes from Beijing." },
+        { chinese: "这本书多少钱？", english: "How much is this book?" },
+        { chinese: "我喜欢音乐和电影。", english: "I like music and movies." },
+        { chinese: "她是老师。", english: "She is a teacher." },
+        { chinese: "我们今天去公园。", english: "We are going to the park today." },
+        { chinese: "他工作很努力。", english: "He works very hard." },
+        { chinese: "我昨天看了电影。", english: "I watched a movie yesterday." },
+        { chinese: "她很漂亮。", english: "She is very beautiful." },
+        { chinese: "这是我的书。", english: "This is my book." },
+        { chinese: "我们是好朋友。", english: "We are good friends." },
+        { chinese: "他喜欢打篮球。", english: "He likes playing basketball." },
+        { chinese: "我住在深圳。", english: "I live in Shenzhen." },
+        { chinese: "今天是星期一。", english: "Today is Monday." }
+      ],
+      cet6: [
+        { chinese: "环境污染已成为一个严重问题。", english: "Environmental pollution has become a serious problem." },
+        { chinese: "我们应该采取措施保护环境。", english: "We should take measures to protect the environment." },
+        { chinese: "科学技术的发展改变了我们的生活。", english: "The development of science and technology has changed our life." },
+        { chinese: "高等教育对个人和社会都很重要。", english: "Higher education is important for both individuals and society." },
+        { chinese: "全球化带来了机遇和挑战。", english: "Globalization brings opportunities and challenges." },
+        { chinese: "健康的生活方式包括合理饮食和适量运动。", english: "A healthy lifestyle includes balanced diet and moderate exercise." },
+        { chinese: "文化交流促进了不同国家之间的理解。", english: "Cultural exchange promotes understanding between different countries." },
+        { chinese: "经济全球化是不可逆转的趋势。", english: "Economic globalization is an irreversible trend." },
+        { chinese: "信息技术革命深刻影响着教育方式。", english: "The information technology revolution is profoundly affecting education." },
+        { chinese: "可持续发展是人类面临的重要课题。", english: "Sustainable development is an important topic for humanity." }
+      ],
+      tem4: [
+        { chinese: "他决定提前完成这个项目。", english: "He decided to finish the project ahead of schedule." },
+        { chinese: "这本书涵盖了广泛的主题。", english: "This book covers a wide range of topics." },
+        { chinese: "我们需要更多的时间来完成这项任务。", english: "We need more time to complete this task." },
+        { chinese: "她对音乐有着深刻的理解。", english: "She has a deep understanding of music." },
+        { chinese: "这个问题需要仔细分析。", english: "This problem requires careful analysis." },
+        { chinese: "他成功地解决了这个难题。", english: "He successfully solved this difficult problem." },
+        { chinese: "我们应该尊重不同的文化。", english: "We should respect different cultures." },
+        { chinese: "教育是国家发展的基础。", english: "Education is the foundation of national development." },
+        { chinese: "她表现出色，赢得了比赛。", english: "She performed excellently and won the competition." },
+        { chinese: "这个决定将产生深远的影响。", english: "This decision will have a profound impact." }
+      ],
+      ielts: [
+        { chinese: "技术的进步极大地改变了我们的生活方式。", english: "Technological advancement has greatly changed our way of life." },
+        { chinese: "环境问题需要国际合作来解决。", english: "Environmental issues require international cooperation to solve." },
+        { chinese: "广告对消费者的购买行为有重大影响。", english: "Advertising has a significant impact on consumer behavior." },
+        { chinese: "城市生活与乡村生活各有优缺点。", english: "City life and rural life each have their own advantages and disadvantages." },
+        { chinese: "终身学习在现代社会中变得越来越重要。", english: "Lifelong learning is becoming increasingly important in modern society." },
+        { chinese: "体育运动对身心健康都有益处。", english: "Sports are beneficial for both physical and mental health." },
+        { chinese: "政府应该投资于公共交通系统。", english: "Governments should invest in public transportation systems." },
+        { chinese: "社交媒体改变了人们沟通的方式。", english: "Social media has changed the way people communicate." },
+        { chinese: "旅游业可以促进文化交流和经济发展。", english: "Tourism can promote cultural exchange and economic development." },
+        { chinese: "传统教育与在线教育各有优势。", english: "Traditional education and online education each have their own advantages." }
+      ],
+      toefl: [
+        { chinese: "大学教育为学生提供了广阔的发展机会。", english: "College education provides students with broad development opportunities." },
+        { chinese: "科学研究需要长期的投入和坚持。", english: "Scientific research requires long-term investment and persistence." },
+        { chinese: "全球气候变化是当今世界面临的重大挑战。", english: "Global climate change is a major challenge facing the world today." },
+        { chinese: "跨文化交流有助于增进国际理解与合作。", english: "Cross-cultural communication helps enhance international understanding and cooperation." },
+        { chinese: "现代都市面临着交通拥堵和空气污染等问题。", english: "Modern cities face problems such as traffic congestion and air pollution." },
+        { chinese: "文学艺术反映了社会现实和人类情感。", english: "Literature and art reflect social reality and human emotions." },
+        { chinese: "经济发展必须与环境保护相协调。", english: "Economic development must be coordinated with environmental protection." },
+        { chinese: "创新是推动社会进步的核心动力。", english: "Innovation is the core driving force for social progress." },
+        { chinese: "信息技术已经渗透到我们生活的方方面面。", english: "Information technology has penetrated into every aspect of our life." },
+        { chinese: "历史经验教训对指导未来发展具有重要意义。", english: "Historical experiences and lessons are of great significance for guiding future development." }
+      ],
+      bec: [
+        { chinese: "我们期待与贵公司建立长期合作关系。", english: "We look forward to establishing a long-term business relationship with your company." },
+        { chinese: "请查收附件中的产品报价单。", english: "Please find the product quotation attached for your reference." },
+        { chinese: "我们可以安排下周召开项目会议。", english: "We can arrange a project meeting next week." },
+        { chinese: "这个方案需要进一步讨论和完善。", english: "This proposal needs further discussion and improvement." },
+        { chinese: "感谢您对我公司产品的关注。", english: "Thank you for your interest in our company's products." },
+        { chinese: "我们承诺按时交付所有订单。", english: "We commit to delivering all orders on time." },
+        { chinese: "市场调研显示我们的产品有很好的前景。", english: "Market research shows that our products have good prospects." },
+        { chinese: "我们需要与供应商协调交货时间。", english: "We need to coordinate delivery time with our suppliers." },
+        { chinese: "财务部门正在审核本季度的报告。", english: "The finance department is reviewing this quarter's report." },
+        { chinese: "人力资源部正在招聘新的项目经理。", english: "The HR department is recruiting new project managers." }
+      ],
+      daily: [
+        { chinese: "你今天感觉怎么样？", english: "How are you feeling today?" },
+        { chinese: "我们几点出发？", english: "What time shall we leave?" },
+        { chinese: "这个多少钱？", english: "How much is this?" },
+        { chinese: "打扰一下，请问洗手间在哪里？", english: "Excuse me, where is the restroom?" },
+        { chinese: "我预约了下午两点。", english: "I have an appointment at 2 PM." },
+        { chinese: "我可以看看菜单吗？", english: "May I see the menu?" },
+        { chinese: "我想要一杯咖啡，谢谢。", english: "I would like a cup of coffee, please." },
+        { chinese: "请问可以刷卡吗？", english: "Can I pay by card?" },
+        { chinese: "我迷路了，能帮我指路吗？", english: "I am lost, can you help me with directions?" },
+        { chinese: "祝你有美好的一天！", english: "Have a nice day!" }
+      ],
+      custom: []
+    };
+
+    // ===== SYNONYMS DATABASE (Simple Version) =====
+    const SYNONYMS = {
+      // Common verbs
+      "is": ["are"],
+      "are": ["is"],
+      "was": ["were"],
+      "were": ["was"],
+      "have": ["has", "possess", "own"],
+      "has": ["have", "possesses"],
+      "do": ["does", "perform", "execute"],
+      "does": ["do", "performs"],
+      "make": ["create", "produce", "build"],
+      "get": ["obtain", "receive", "acquire"],
+      "go": ["come", "move", "proceed"],
+      "see": ["watch", "observe", "look at"],
+      "know": ["understand", "realize", "comprehend"],
+      "take": ["grab", "hold", "pick up"],
+      "think": ["believe", "consider", "suppose"],
+      "come": ["arrive", "approach", "reach"],
+      "want": ["desire", "wish", "need"],
+      "use": ["employ", "utilize", "apply"],
+      "find": ["discover", "locate", "detect"],
+      "give": ["provide", "offer", "hand"],
+      // Common adjectives
+      "good": ["great", "excellent", "nice", "fine"],
+      "bad": ["terrible", "awful", "poor"],
+      "big": ["large", "huge", "enormous"],
+      "small": ["little", "tiny", "minor"],
+      "new": ["fresh", "recent", "modern"],
+      "old": ["ancient", "aged", "former"],
+      "important": ["significant", "crucial", "essential"],
+      "different": ["various", "diverse", "distinct"],
+      "difficult": ["hard", "challenging", "tough"],
+      "easy": ["simple", "straightforward", "effortless"],
+      // Common adverbs
+      "very": ["extremely", "really", "highly"],
+      "also": ["too", "as well", "additionally"],
+      "just": ["only", "simply", "merely"],
+      "now": ["currently", "presently", "at present"],
+      "then": ["after that", "next", "afterwards"],
+      "always": ["constantly", "continuously", "forever"],
+      "never": ["rarely", "seldom", "not ever"],
+      "really": ["truly", "genuinely", "actually"],
+      // Articles and prepositions
+      "the": ["this", "that"],
+      "a": ["an"],
+      "in": ["inside", "within"],
+      "on": ["upon", "over"],
+      "at": ["in", "by"],
+      "to": ["towards", "for"],
+      "of": ["about", "regarding"],
+      "for": ["to", "during"],
+      "with": ["using", "by means of"],
+      "from": ["originating from", "starting from"],
+      // Common nouns
+      "people": ["persons", "individuals", "folks"],
+      "thing": ["item", "object", "stuff"],
+      "way": ["method", "approach", "manner"],
+      "time": ["period", "moment", "occasion"],
+      "year": ["period of 12 months"],
+      "day": ["period of 24 hours"],
+      "man": ["guy", "gentleman", "male"],
+      "woman": ["lady", "female", "girl"],
+      "child": ["kid", "youngster", "children (plural)"],
+      "world": ["earth", "globe", "planet"],
+      "life": ["existence", "living"],
+      "hand": ["arm", "helping hand"],
+      "part": ["portion", "section", "piece"],
+      "place": ["location", "spot", "site"],
+      "case": ["situation", "instance", "matter"],
+      "week": ["period of 7 days"],
+      "company": ["firm", "corporation", "business"],
+      "system": ["framework", "structure", "method"],
+      "program": ["plan", "project", "agenda"],
+      "question": ["issue", "matter", "problem"],
+      "government": ["administration", "state", "authority"],
+      "number": ["amount", "quantity", "figure"],
+      "night": ["evening", "darkness"],
+      "point": ["idea", "matter", "detail"],
+      "home": ["house", "residence", "dwelling"],
+      "water": ["liquid", "fluid"],
+      "room": ["space", "chamber", "area"],
+      "mother": ["mum", "mama", "parent"],
+      "area": ["region", "zone", "district"],
+      "money": ["cash", "funds", "currency"],
+      "story": ["narrative", "account", "tale"],
+      "fact": ["truth", "reality", "actuality"],
+      "month": ["period of 30 days"],
+      "lot": ["much", "many", "great deal"],
+      "right": ["correct", "proper", "appropriate"],
+      "study": ["education", "learning", "research"],
+      "book": ["volume", "publication", "text"],
+      "eye": ["vision", "sight", "look"],
+      "job": ["work", "occupation", "profession"],
+      "word": ["term", "expression", "vocable"],
+      "business": ["commerce", "trade", "enterprise"],
+      "issue": ["matter", "topic", "problem"],
+      "side": ["aspect", "facet", "edge"],
+      "kind": ["type", "sort", "variety"],
+      "head": ["leader", "chief", "director"],
+      "house": ["home", "dwelling", "residence"],
+      "service": ["assistance", "help", "support"],
+      "friend": ["companion", "buddy", "pal"],
+      "father": ["dad", "papa", "parent"],
+      "power": ["authority", "control", "influence"],
+      "hour": ["period of 60 minutes", "time"],
+      "game": ["sport", "match", "competition"],
+      "line": ["row", "series", "path"],
+      "member": ["participant", "individual", "person"],
+      "law": ["legislation", "act", "regulation"],
+      "car": ["vehicle", "automobile", "motor"],
+      "city": ["town", "metropolis", "urban area"],
+      "community": ["society", "group", "neighborhood"],
+      "name": ["title", "term", "designation"],
+      "president": ["leader", "head", "chief"],
+      "moment": ["instant", "time", "point"],
+      "person": ["individual", "human", "man/woman"],
+      "team": ["group", "unit", "squad"],
+      "minute": ["short time", "moment", "instant"],
+      "idea": ["thought", "concept", "notion"],
+      "body": ["figure", "form", "physique"],
+      "information": ["data", "facts", "details"],
+      "back": ["rear", "behind", "support"],
+      "parent": ["father", "mother", "guardian"],
+      "face": ["expression", "countenance", "look"],
+      "others": ["other people", "the rest"],
+      "level": ["degree", "stage", "rank"],
+      "office": ["workspace", "bureau", "department"],
+      "door": ["entrance", "gate", "entry"],
+      "health": ["wellbeing", "condition", "state"],
+      "subject": ["topic", "theme", "matter"],
+      "effect": ["result", "outcome", "impact"],
+      "kitchen": ["cooking area", "room for cooking"],
+      "country": ["nation", "state", "land"],
+      "picture": ["image", "photo", "drawing"],
+      "action": ["act", "activity", "behavior"],
+      "family": ["relatives", "kin", "household"],
+      "interest": ["concern", "hobby", "bet"],
+      "result": ["outcome", "consequence", "effect"],
+      "action": ["deed", "act", "step"],
+      "policy": ["strategy", "plan", "approach"],
+      "process": ["procedure", "method", "step"],
+      "role": ["function", "position", "part"],
+      "purpose": ["aim", "goal", "objective"],
+      "decision": ["choice", "resolution", "verdict"],
+      "example": ["instance", "case", "sample"],
+      "environment": ["surroundings", "setting", "context"],
+      "control": ["manage", "regulate", "direct"],
+      "sense": ["meaning", "feeling", "perception"],
+      "research": ["study", "investigation", "inquiry"],
+      "food": ["meal", "nutrition", "fare"],
+      "society": ["community", "culture", "world"],
+      "student": ["learner", "pupil", "scholar"],
+      "bird": ["feathered creature", "avian"],
+      "problem": ["issue", "difficulty", "trouble"],
+      "understand": ["comprehend", "grasp", "see"],
+      "agree": ["consent", "accept", "approve"],
+      "start": ["begin", "commence", "initiate"],
+      "change": ["alter", "modify", "transform"],
+      "lead": ["guide", "direct", "manage"],
+      "live": ["exist", "reside", "dwell"],
+      "happen": ["occur", "take place", "transpire"],
+      "write": ["compose", "author", "pen"],
+      "provide": ["give", "supply", "offer"],
+      "sit": ["be seated", "occupy a seat"],
+      "stand": ["be upright", "rise"],
+      "lose": ["mislay", "forfeit", "be deprived of"],
+      "pay": ["remit", "compensate", "settle"],
+      "meet": ["encounter", "see", "gather"],
+      "include": ["contain", "comprise", "incorporate"],
+      "continue": ["proceed", "carry on", "go on"],
+      "set": ["establish", "place", "arrange"],
+      "learn": ["acquire", "master", "study"],
+      "develop": ["grow", "advance", "evolve"],
+      "happen": ["occur", "arise", "take place"],
+      "believe": ["think", "consider", "feel"],
+      "bring": ["carry", "deliver", "fetch"],
+      "happen": ["occur", "transpire", "unfold"],
+      "sell": ["trade", "market", "retail"],
+      "require": ["need", "demand", "request"],
+      "report": ["describe", "relate", "narrate"],
+      "decide": ["choose", "determine", "resolve"],
+      "pull": ["tug", "draw", "drag"]
+    };
+
+    // ===== APPLICATION STATE =====
+    let state = {
+      currentLibrary: 'cet4',
+      quantity: 10,
+      sentences: [],
+      currentIndex: 0,
+      currentWordIndex: 0,
+      userAnswers: [],
+      results: [],
+      showingAnswer: false,
+      customLibrary: [],
+      // 学习模式：'new' = 只学新句，'review' = 复习模式
+      studyMode: 'new',
+      // 当前学习的句子ID列表
+      currentSentenceIds: []
+    };
+
+    // ===== 学习记录系统 =====
+    const STUDY_RECORD_KEY = 'english-dictation-study-record';
+
+    // 获取学习记录
+    function getStudyRecord() {
+      try {
+        const saved = localStorage.getItem(STUDY_RECORD_KEY);
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.warn('Failed to load study record');
+      }
+      return { history: [], dailyStats: {} };
+    }
+
+    // 保存学习记录
+    function saveStudyRecord(record) {
+      try {
+        localStorage.setItem(STUDY_RECORD_KEY, JSON.stringify(record));
+      } catch (e) {
+        console.warn('Failed to save study record');
+      }
+    }
+
+    // 获取今天学习的句子ID
+    function getTodayLearnedIds(library) {
+      const record = getStudyRecord();
+      const today = new Date().toISOString().split('T')[0];
+      const todayData = record.dailyStats[today] || {};
+      return todayData[library] || [];
+    }
+
+    // 获取所有未学习的句子ID
+    function getUnlearnedSentenceIds(library) {
+      const allSentences = LIBRARIES[library] || [];
+      const learned = new Set();
+      const record = getStudyRecord();
+
+      // 收集所有历史学习记录
+      Object.values(record.dailyStats).forEach(dayData => {
+        if (dayData[library]) {
+          dayData[library].forEach(id => learned.add(id));
+        }
+      });
+
+      // 返回未学习的句子索引
+      return allSentences
+        .map((_, idx) => idx)
+        .filter(idx => !learned.has(idx));
+    }
+
+    // 获取需要复习的句子ID（之前学过的）
+    function getReviewableSentenceIds(library) {
+      const allSentences = LIBRARIES[library] || [];
+      const todayLearned = new Set(getTodayLearnedIds(library));
+      const learned = new Set();
+      const record = getStudyRecord();
+
+      // 收集所有历史学习记录
+      Object.values(record.dailyStats).forEach(dayData => {
+        if (dayData[library]) {
+          dayData[library].forEach(id => learned.add(id));
+        }
+      });
+
+      // 返回今天未学过的旧句子
+      return allSentences
+        .map((_, idx) => idx)
+        .filter(idx => learned.has(idx) && !todayLearned.has(idx));
+    }
+
+    // 记录今日学习
+    function recordTodayLearning(library, sentenceIds) {
+      const record = getStudyRecord();
+      const today = new Date().toISOString().split('T')[0];
+
+      if (!record.dailyStats[today]) {
+        record.dailyStats[today] = {};
+      }
+
+      // 合并今天的学习记录（避免重复）
+      const existing = new Set(record.dailyStats[today][library] || []);
+      sentenceIds.forEach(id => existing.add(id));
+      record.dailyStats[today][library] = Array.from(existing);
+
+      saveStudyRecord(record);
+    }
+
+    // 获取今日学习统计
+    function getTodayStats(library) {
+      const learned = getTodayLearnedIds(library);
+      const total = (LIBRARIES[library] || []).length;
+      const unlearned = getUnlearnedSentenceIds(library).length;
+
+      return {
+        learnedToday: learned.length,
+        total: total,
+        remaining: unlearned,
+        reviewable: getReviewableSentenceIds(library).length
+      };
+    }
+
+    // ===== INITIALIZATION =====
+    function init() {
+      loadFromStorage();
+      renderSetupScreen();
+      setupKeyboardListeners();
+      updateStudyStats();
+      // 预加载 TTS 语音列表（必须主动触发，否则首次朗读失败）
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.getVoices();
+        };
+      }
+    }
+
+    // 更新学习统计显示
+    function updateStudyStats() {
+      const library = document.getElementById('setupLibrarySelect')?.value || 'cet4';
+      const stats = getTodayStats(library);
+      const statsEl = document.getElementById('studyStats');
+      if (statsEl) {
+        statsEl.textContent = `今日已学: ${stats.learnedToday} 句 | 剩余新句: ${stats.remaining} 句 | 可复习: ${stats.reviewable} 句`;
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const saved = localStorage.getItem('english-dictation-custom');
+        if (saved) {
+          state.customLibrary = JSON.parse(saved);
+          LIBRARIES.custom = state.customLibrary;
+        }
+      } catch (e) {
+        console.warn('Failed to load from localStorage');
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem('english-dictation-custom', JSON.stringify(state.customLibrary));
+      } catch (e) {
+        console.warn('Failed to save to localStorage');
+      }
+    }
+
+    // ===== SCREEN NAVIGATION =====
+    function showSetup() {
+      document.getElementById('setupScreen').classList.remove('hidden');
+      document.getElementById('mainContent').classList.add('hidden');
+      document.querySelectorAll('.mode-tab').forEach((tab, i) => {
+        tab.classList.toggle('active', i === 0);
+      });
+    }
+
+    function showPractice() {
+      if (state.sentences.length === 0) {
+        showNotification('请先选择词库并开始练习', 'error');
+        return;
+      }
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('mainContent').classList.remove('hidden');
+      document.querySelectorAll('.mode-tab').forEach((tab, i) => {
+        tab.classList.toggle('active', i === 1);
+      });
+    }
+
+    // ===== PRACTICE LOGIC =====
+    function startPractice() {
+      // Get values from either setup screen or nav
+      const library = document.getElementById('setupLibrarySelect')?.value ||
+                      document.getElementById('librarySelect').value;
+      const quantity = parseInt(document.getElementById('setupQuantity')?.value ||
+                                 document.getElementById('quantityInput').value) || 10;
+
+      // 获取学习模式（从select或默认new）
+      const modeSelect = document.getElementById('studyModeSelect');
+      const studyMode = modeSelect ? modeSelect.value : 'new';
+
+      state.currentLibrary = library;
+      state.quantity = Math.min(quantity, 100);
+      state.currentIndex = 0;
+      state.currentWordIndex = 0;
+      state.results = [];
+      state.showingAnswer = false;
+      state.studyMode = studyMode;
+
+      // Load sentences from library
+      const sourceLibrary = LIBRARIES[library] || [];
+      if (sourceLibrary.length === 0) {
+        showNotification('该词库为空，请先导入数据', 'error');
+        return;
+      }
+
+      // 根据学习模式选择句子
+      let selectedIds = [];
+      if (studyMode === 'new') {
+        // 只学新句
+        selectedIds = getUnlearnedSentenceIds(library);
+        if (selectedIds.length === 0) {
+          showNotification('该词库所有句子都已学完！可选择复习模式', 'info');
+          return;
+        }
+      } else if (studyMode === 'review') {
+        // 复习模式
+        selectedIds = getReviewableSentenceIds(library);
+        if (selectedIds.length === 0) {
+          showNotification('今天已复习完所有句子，明天再来吧！', 'info');
+          return;
+        }
+      }
+
+      // 限制数量
+      selectedIds = shuffleArray([...selectedIds]).slice(0, state.quantity);
+
+      // 获取选中的句子
+      state.currentSentenceIds = selectedIds;
+      state.sentences = selectedIds.map(idx => sourceLibrary[idx]);
+
+      // Update UI
+      updateCourseInfo();
+      showPractice();
+      renderCurrentSentence();
+      updateProgress();
+    }
+
+    // 从设置页面开始练习（同步学习模式选择）
+    function startPracticeFromSetup() {
+      // 从设置页面获取学习模式
+      const modeSelect = document.getElementById('setupStudyMode');
+      const studyMode = modeSelect ? modeSelect.value : 'new';
+
+      // 同步到导航栏的选择器
+      const navModeSelect = document.getElementById('studyModeSelect');
+      if (navModeSelect) navModeSelect.value = studyMode;
+
+      // 调用标准开始练习
+      startPractice();
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function renderCurrentSentence() {
+      // 停止当前朗读
+      stopTTS();
+
+      if (state.currentIndex >= state.sentences.length) {
+        showResults();
+        return;
+      }
+
+      const sentence = state.sentences[state.currentIndex];
+      const words = sentence.english.split(/\s+/).filter(w => w.length > 0);
+      
+      state.userAnswers = words.map(() => '');
+      state.currentWordIndex = 0;
+      state.showingAnswer = false;
+
+      // Update Chinese hint
+      document.getElementById('chineseHint').textContent = sentence.chinese;
+
+      // Render sentence area
+      const sentenceArea = document.getElementById('sentenceArea');
+      sentenceArea.innerHTML = '';
+
+      words.forEach((word, index) => {
+        // Add space before word (except first)
+        if (index > 0) {
+          const space = document.createElement('span');
+          space.className = 'word-static space';
+          space.textContent = ' ';
+          sentenceArea.appendChild(space);
+        }
+
+        const slot = document.createElement('div');
+        slot.className = 'word-slot';
+        slot.innerHTML = '<input type="text" class="word-input current" id="word-' + index + '" data-index="' + index + '" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="text"><div class="word-feedback" id="feedback-' + index + '"></div>';
+        sentenceArea.appendChild(slot);
+      });
+
+      // Focus first input
+      setTimeout(() => {
+        const firstInput = document.getElementById('word-0');
+        if (firstInput) firstInput.focus();
+      }, 100);
+
+      // Hide answer panel and results
+      document.getElementById('answerPanel').classList.remove('visible');
+      document.getElementById('resultStats').classList.remove('visible');
+    }
+
+    function submitAllWords() {
+      // 防止重复提交
+      if (isSubmitting) return;
+      isSubmitting = true;
+
+      const sentence = state.sentences[state.currentIndex];
+      const sentenceWords = sentence.english.split(/\s+/).filter(w => w.length > 0);
+      let allCorrect = true;
+      state.results = [];
+
+      sentenceWords.forEach(function(rawWord, index) {
+        var input = document.getElementById('word-' + index);
+        var feedback = document.getElementById('feedback-' + index);
+        if (!input) return;
+
+        var userAnswer = input.value.trim();
+        var cleanCorrect = rawWord.replace(/[.,!?;:'"()\[\]{}]/g, '');
+        var correctLower = cleanCorrect.toLowerCase();
+        var isCorrect = false;
+        var wrongReason = '';
+
+        // ★ 首词大写检查（在 toLowerCase 之前判断）
+        if (index === 0) {
+          if (userAnswer.length > 0 && userAnswer[0] !== userAnswer[0].toUpperCase()) {
+            // 首字母是小写 → 错
+            isCorrect = false;
+            wrongReason = '（首字母应大写）';
+          } else {
+            // 首字母是大写（或空），进行正常比对
+            isCorrect = checkAnswer(userAnswer.toLowerCase(), correctLower);
+          }
+        } else {
+          // 非首词：大小写不敏感比对
+          isCorrect = checkAnswer(userAnswer.toLowerCase(), correctLower);
+        }
+
+        // 标记样式
+        input.readOnly = true;
+        input.classList.remove('current');
+        input.classList.add('submitted');
+
+        if (isCorrect) {
+          input.classList.add('correct');
+          feedback.textContent = '✓ ' + cleanCorrect;
+          feedback.className = 'word-feedback correct';
+        } else {
+          input.classList.add('wrong');
+          feedback.textContent = '✗ 正确答案：' + cleanCorrect + wrongReason;
+          feedback.className = 'word-feedback wrong';
+          allCorrect = false;
+        }
+
+        state.results.push({
+          wordIndex: index,
+          userAnswer: userAnswer,
+          correctWord: cleanCorrect,
+          isCorrect: isCorrect
+        });
+      });
+
+      // 隐藏中文提示，显示答案面板
+      showSentenceResult();
+
+      // 重置提交标志
+      isSubmitting = false;
+    }
+
+    function checkAnswer(userAnswer, correctWord) {
+      // Strict comparison first
+      if (userAnswer === correctWord) return true;
+
+      // Check synonyms
+      const synonyms = SYNONYMS[correctWord] || [];
+      if (synonyms.includes(userAnswer)) return true;
+
+      // Check if correct word is a synonym of user answer
+      const reverseSynonyms = SYNONYMS[userAnswer] || [];
+      if (reverseSynonyms.includes(correctWord)) return true;
+
+      return false;
+    }
+
+    function showSentenceResult() {
+      document.getElementById('resultStats').classList.add('visible');
+    }
+
+    function nextSentence() {
+      // 停止当前朗读
+      stopTTS();
+
+      // 记录当前句子为已学习
+      if (state.currentSentenceIds.length > 0 && state.currentIndex < state.currentSentenceIds.length) {
+        const sentenceId = state.currentSentenceIds[state.currentIndex];
+        recordTodayLearning(state.currentLibrary, [sentenceId]);
+      }
+
+      state.currentIndex++;
+      state.results = [];
+      updateProgress();
+
+      if (state.currentIndex >= state.sentences.length) {
+        showResults();
+      } else {
+        renderCurrentSentence();
+      }
+    }
+
+    function showResults() {
+      // 记录最后一句
+      if (state.currentSentenceIds.length > 0 && state.currentIndex < state.currentSentenceIds.length) {
+        const sentenceId = state.currentSentenceIds[state.currentIndex];
+        recordTodayLearning(state.currentLibrary, [sentenceId]);
+      }
+
+      document.getElementById('chineseHint').textContent = '练习完成！';
+      document.getElementById('sentenceArea').innerHTML = '';
+      document.getElementById('answerPanel').classList.remove('visible');
+      document.getElementById('progressFill').style.width = '100%';
+
+      // 显示学习统计
+      const stats = getTodayStats(state.currentLibrary);
+      showNotification(`今日学习: ${stats.learnedToday} 句 | 剩余: ${stats.remaining} 句`, 'success');
+    }
+
+    function restartPractice() {
+      state.currentIndex = 0;
+      state.results = [];
+      updateProgress();
+      renderCurrentSentence();
+    }
+
+    function toggleAnswer() {
+      const panel = document.getElementById('answerPanel');
+      const answerText = document.getElementById('answerText');
+
+      if (state.showingAnswer) {
+        panel.classList.remove('visible');
+        state.showingAnswer = false;
+      } else {
+        answerText.textContent = state.sentences[state.currentIndex].english;
+        panel.classList.add('visible');
+        state.showingAnswer = true;
+      }
+    }
+
+    // ===== TTS (百度翻译 + Web Speech API备选) =====
+    let ttsAudio = null;
+    let ttsFallback = null; // Web Speech API 备选
+
+    let ttsTimeout = null; // 防止重复触发的计时器
+
+    function speakSentence() {
+      const sentence = state.sentences[state.currentIndex];
+      if (!sentence) return;
+
+      // 防止重复触发（防抖）
+      if (ttsTimeout) {
+        clearTimeout(ttsTimeout);
+      }
+
+      // 停止之前的朗读
+      stopTTS();
+
+      const text = sentence.english;
+      if (!text) return;
+
+      console.log('TTS speaking:', text);
+      showNotification('正在朗读...', 'success');
+
+      // 优先使用百度翻译TTS
+      const url = 'https://fanyi.baidu.com/gettts?lan=en&text=' + encodeURIComponent(text) + '&spd=3&source=web';
+
+      ttsAudio = new Audio();
+      ttsAudio.src = url;
+
+      ttsAudio.onended = function() {
+        showNotification('朗读完成', 'success');
+      };
+
+      ttsAudio.onerror = function(e) {
+        console.warn('Baidu TTS failed, trying Web Speech API:', e);
+        // 百度TTS失败，尝试Web Speech API
+        speakWithWebSpeech(text);
+      };
+
+      ttsAudio.play().catch(function(err) {
+        console.warn('Audio play error:', err);
+        speakWithWebSpeech(text);
+      });
+
+      // 防抖计时器
+      ttsTimeout = setTimeout(() => {
+        ttsTimeout = null;
+      }, 500);
+    }
+
+    // Web Speech API 备选朗读
+    let webSpeechStarting = false; // 防止重复启动Web Speech
+
+    function speakWithWebSpeech(text) {
+      if (!('speechSynthesis' in window)) {
+        showNotification('朗读失败：浏览器不支持语音', 'error');
+        return;
+      }
+
+      // 防止重复调用
+      if (webSpeechStarting) {
+        console.log('Web Speech already starting, skipping...');
+        return;
+      }
+
+      webSpeechStarting = true;
+
+      // 停止之前的语音
+      window.speechSynthesis.cancel();
+
+      ttsFallback = new SpeechSynthesisUtterance(text);
+      ttsFallback.lang = 'en-US';
+      ttsFallback.rate = 0.9;
+      ttsFallback.pitch = 1;
+
+      // 选择英语语音
+      const voices = window.speechSynthesis.getVoices();
+      const englishVoice = voices.find(v => v.lang.startsWith('en')) || voices[0];
+      if (englishVoice) {
+        ttsFallback.voice = englishVoice;
+      }
+
+      ttsFallback.onend = function() {
+        showNotification('朗读完成', 'success');
+        webSpeechStarting = false;
+      };
+
+      ttsFallback.onerror = function(e) {
+        console.warn('Web Speech error:', e);
+        showNotification('朗读失败', 'error');
+        webSpeechStarting = false;
+      };
+
+      window.speechSynthesis.speak(ttsFallback);
+    }
+
+    function stopTTS() {
+      // 停止百度TTS
+      if (ttsAudio) {
+        try {
+          ttsAudio.onended = null;
+          ttsAudio.onerror = null;
+          ttsAudio.pause();
+          ttsAudio.src = '';
+          ttsAudio.load(); // 强制停止加载
+        } catch (e) {
+          console.warn('Error stopping TTS audio:', e);
+        }
+        ttsAudio = null;
+      }
+      // 停止Web Speech API
+      if (window.speechSynthesis) {
+        try {
+          window.speechSynthesis.cancel();
+          ttsFallback = null;
+        } catch (e) {
+          console.warn('Error canceling speech synthesis:', e);
+        }
+      }
+    }
+
+    // ===== UI UPDATES =====
+    let isSubmitting = false; // 防止重复提交
+
+    function updateProgress() {
+      const progress = (state.currentIndex / state.sentences.length) * 100;
+      document.getElementById('progressFill').style.width = progress + '%';
+      document.getElementById('progressText').textContent = 
+        `题目 ${state.currentIndex + 1}/${state.sentences.length}`;
+    }
+
+    function updateCourseInfo() {
+      const libraryNames = {
+        cet4: 'CET-4 词库',
+        cet6: 'CET-6 词库',
+        tem4: 'TEM-4 词库',
+        ielts: 'IELTS 词库',
+        toefl: 'TOEFL 词库',
+        bec: 'BEC 商务英语',
+        daily: '日常英语',
+        custom: '自定义词库'
+      };
+
+      document.getElementById('courseName').textContent = libraryNames[state.currentLibrary] || '词库';
+      document.getElementById('currentIndex').textContent = state.currentIndex + 1;
+      document.getElementById('totalCount').textContent = state.quantity;
+    }
+
+    function showNotification(message, type = 'info') {
+      const notification = document.getElementById('notification');
+      notification.textContent = message;
+      notification.className = 'notification visible ' + type;
+      
+      setTimeout(() => {
+        notification.classList.remove('visible');
+      }, 2500);
+    }
+
+    // ===== SETUP SCREEN =====
+    function renderSetupScreen() {
+      // Initial render is handled by HTML
+    }
+
+    // ===== IMPORT MODAL =====
+    function showImportModal() {
+      document.getElementById('importModal').classList.add('visible');
+    }
+
+    function closeImportModal() {
+      document.getElementById('importModal').classList.remove('visible');
+      document.getElementById('importData').value = '';
+    }
+
+    function switchImportTab(tab) {
+      document.querySelectorAll('.modal-tab').forEach((t, i) => {
+        t.classList.toggle('active', (tab === 'json' && i === 0) || (tab === 'txt' && i === 1));
+      });
+
+      const hint = document.getElementById('importHint');
+      if (tab === 'json') {
+        hint.innerHTML = 'JSON 格式示例：<br>[{"chinese": "中文句子", "english": "English sentence."}, ...]';
+      } else {
+        hint.innerHTML = 'TXT 格式：每行一个句子，中英文用 <code>|</code> 分隔<br>示例：<br>中文意思 | English sentence.';
+      }
+    }
+
+    function importData() {
+      const data = document.getElementById('importData').value.trim();
+      const activeTab = document.querySelector('.modal-tab.active').textContent;
+
+      try {
+        let sentences = [];
+
+        if (activeTab === 'JSON 格式') {
+          sentences = JSON.parse(data);
+        } else {
+          // TXT format: Chinese | English
+          data.split('\n').forEach(line => {
+            const parts = line.split('|');
+            if (parts.length >= 2) {
+              sentences.push({
+                chinese: parts[0].trim(),
+                english: parts.slice(1).join('|').trim()
+              });
+            }
+          });
+        }
+
+        if (sentences.length === 0) {
+          showNotification('导入数据格式有误，请检查', 'error');
+          return;
+        }
+
+        // Validate format
+        sentences = sentences.filter(s => s.chinese && s.english);
+        if (sentences.length === 0) {
+          showNotification('没有找到有效的数据', 'error');
+          return;
+        }
+
+        state.customLibrary = sentences;
+        LIBRARIES.custom = sentences;
+        saveToStorage();
+
+        closeImportModal();
+        showNotification(`成功导入 ${sentences.length} 条数据`, 'success');
+
+        // Switch to custom library
+        document.getElementById('setupLibrarySelect').value = 'custom';
+        document.getElementById('librarySelect').value = 'custom';
+
+      } catch (e) {
+        showNotification('数据解析失败：' + e.message, 'error');
+      }
+    }
+
+    // ===== KEYBOARD HANDLERS =====
+    function setupKeyboardListeners() {
+      document.addEventListener('keydown', (e) => {
+        const mainContent = document.getElementById('mainContent');
+        if (mainContent.classList.contains('hidden')) return;
+
+        // Ctrl+A - Read aloud
+        if (e.ctrlKey && e.key === 'a') {
+          e.preventDefault();
+          speakSentence();
+          return;
+        }
+
+        // Arrow Up/Down - Show/Hide answer
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          toggleAnswer();
+          return;
+        }
+
+        // Ctrl+M - Mark unfamiliar
+        if (e.ctrlKey && (e.key === 'm' || e.key === 'M')) {
+          e.preventDefault();
+          showNotification('已标记为不熟悉', 'info');
+          return;
+        }
+
+        // Arrow Left - Previous sentence
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          if (state.currentIndex > 0) {
+            state.currentIndex--;
+            updateProgress();
+            updateCourseInfo();
+            renderCurrentSentence();
+          }
+          return;
+        }
+
+        // Arrow Right - Next sentence
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          nextSentence();
+          return;
+        }
+
+        // Space - Advance to next word input (unless all submitted)
+        if (e.key === ' ' && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+          const active = document.activeElement;
+          if (active && active.classList.contains('word-input') && !active.readOnly) {
+            e.preventDefault();
+            const idx = parseInt(active.dataset.index);
+            const next = document.getElementById(`word-${idx + 1}`);
+            if (next && !next.readOnly) {
+              next.focus();
+            }
+          }
+          return;
+        }
+
+        // Backspace on empty input - go to previous word
+        if (e.key === 'Backspace') {
+          const active = document.activeElement;
+          if (active && active.classList.contains('word-input') && !active.readOnly) {
+            // 如果当前输入框为空，跳回上一个
+            if (active.value === '' || active.selectionStart === 0) {
+              e.preventDefault();
+              const idx = parseInt(active.dataset.index);
+              if (idx > 0) {
+                const prev = document.getElementById(`word-${idx - 1}`);
+                if (prev && !prev.readOnly) {
+                  prev.focus();
+                }
+              }
+            }
+          }
+          return;
+        }
+
+        // Enter - Submit or Next
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          // 检查是否已提交答案
+          const submittedInputs = document.querySelectorAll('.word-input.submitted');
+          if (submittedInputs.length > 0) {
+            // 已提交 → 进入下一题
+            nextSentence();
+          } else {
+            // 未提交 → 提交答案
+            submitAllWords();
+          }
+          return;
+        }
+      });
+    }
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
